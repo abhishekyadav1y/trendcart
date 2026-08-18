@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String   @id @default(cuid())
+  identifier String   @unique
+  name       String
+  createdAt  DateTime @default(now())
+  orders     Order[]
+}
+
+model Otp {
+  id         String   @id @default(cuid())
+  identifier String
+  otp        String
+  expiresAt  DateTime
+  name       String
+  createdAt  DateTime @default(now())
+
+  @@index([identifier])
+}
+
+model Order {
+  id              String   @id
+  userId          String
+  total           Int
+  address         String
+  landmark        String?
+  city            String?
+  state           String?
+  pincode         String?
+  alternateNumber String?
+  status          String   @default("pending_payment")
+  createdAt       DateTime @default(now())
+ updatedAt DateTime @default(now()) @updatedAt
+  razorpayOrderId String?
+
+  user     User            @relation(fields: [userId], references: [id])
+  items    OrderItem[]
+  payment  Payment?
+  tracking OrderTracking[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String
+  productId String
+  name      String
+  price     Int
+  qty       Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id                String   @id @default(cuid())
+  orderId           String   @unique
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  signatureVerified Boolean  @default(false)
+  status            String   @default("created")
+  method            String?
+  email             String?
+  contact           String?
+  amount            Int
+  currency          String   @default("INR")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model OrderTracking {
+  id        String   @id @default(cuid())
+  orderId   String
+  status    String
+  message   String?
+  createdAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([createdAt])
+}
